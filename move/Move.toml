@@ -1,0 +1,13 @@
+[package]
+name = "aegis"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["Aegis — Sui Overflow 2026"]
+
+# Sui framework is an implicit system dependency under the 2024 package
+# management system, so no explicit [dependencies] entry is required.
+[dependencies]
+
+[addresses]
+aegis = "0x0"

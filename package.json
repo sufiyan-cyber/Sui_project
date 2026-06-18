@@ -1,0 +1,27 @@
+{
+  "name": "aegis-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Aegis — on-chain trust + settlement layer for the agent economy (Sui Overflow 2026). Off-chain Sentinel oracle + LLM-driven agents (Groq).",
+  "scripts": {
+    "keygen": "tsx scripts/keygen.ts",
+    "fund": "tsx scripts/fund.ts",
+    "verify": "tsx scripts/verify-loop.ts",
+    "seed": "tsx scripts/seed.ts",
+    "demo": "tsx scripts/run-demo.ts",
+    "demo:honest": "tsx scripts/run-demo.ts honest",
+    "demo:rogue": "tsx scripts/run-demo.ts rogue",
+    "server": "tsx server/server.ts",
+    "start": "tsx server/server.ts"
+  },
+  "dependencies": {
+    "@mysten/sui": "^1.30.0",
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "@types/node": "^22.9.0"
+  }
+}

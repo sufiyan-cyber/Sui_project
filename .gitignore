@@ -1,0 +1,39 @@
+# ===== Secrets — never commit =====
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# ===== Node =====
+node_modules/
+**/node_modules/
+dist/
+web/dist/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== Build / tooling / binaries =====
+.tools/
+.tmp_pkg/
+move/build/
+web/.vite/
+
+# ===== Deploy =====
+.vercel/
+
+# ===== Runtime demo state (regenerated at runtime) =====
+*.runtime.json
+
+# ===== Editor / OS =====
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ===== Local Claude Code settings =====
+.claude/settings.local.json
