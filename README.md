@@ -8,7 +8,9 @@ time — and a misbehaving agent gets its **escrow slashed, reputation crashed, 
 revoked**, automatically. Every state change is a real Sui testnet transaction you can click through to
 Sui Explorer.
 
-Built for **Sui Overflow 2026 — The Agentic Web (Core Track)**.
+Built for **Sui Overflow 2026 — The Agentic Web**: the trust/recourse layer (Core Track) **and** a
+fully Move-enforced **Autonomous Agent Wallet (Sub-track 2)** — see the
+[dedicated section below](#sui-overflow-2026--agentic-web-sub-track-2-autonomous-agent-wallet).
 
 ---
 
@@ -43,18 +45,102 @@ hard-coded.
 | | |
 |---|---|
 | Network | **Sui testnet** |
-| Package ID | [`0x8b2117b64c7b9cf830c2fbea823ae817fa9317dd687af74a7c90e1d3c984f1ab`](https://suiscan.xyz/testnet/object/0x8b2117b64c7b9cf830c2fbea823ae817fa9317dd687af74a7c90e1d3c984f1ab) |
-| Modules | `agent`, `job`, `oracle` |
-| OracleCap | `0xaa929086c1d49c2d920bd13081f5d581ba43e58793394c5b676d21eb8b69fd05` |
-| Publish tx | [`4TfrfCtA8aXyJsVZcSYhGPhqfkzUxbNfs48RQUE673Au`](https://suiscan.xyz/testnet/tx/4TfrfCtA8aXyJsVZcSYhGPhqfkzUxbNfs48RQUE673Au) |
+| Package ID | [`0x7d4e51291d412c0792d6c9ddfeb445530187466a47c56528e07f519a4ed2b08c`](https://suiscan.xyz/testnet/object/0x7d4e51291d412c0792d6c9ddfeb445530187466a47c56528e07f519a4ed2b08c) |
+| Modules | `agent`, `job`, `oracle`, **`policy`** |
+| OracleCap | `0x425a755990f3313e2a6e9789ef4b7772eaffe5f2656dbb9cebf72a8550264dc0` |
+| Publish tx | [`G5sgpe6oCo8QLgwLPKbzCiqXw7xc4USsQfEAjbHjjpmy`](https://suiscan.xyz/testnet/tx/G5sgpe6oCo8QLgwLPKbzCiqXw7xc4USsQfEAjbHjjpmy) |
 
-**Sample real transactions from the verified loop:**
+**Sample real transactions — Autonomous Agent Wallet (Sub-track 2):**
+
+- Real **DeepBook order** placed autonomously by the agent within its mandate: [`GukkBsG1LZ7h2HEPbp3XECqbDidXYjNSJ2oiTb8348Ru`](https://suiscan.xyz/testnet/tx/GukkBsG1LZ7h2HEPbp3XECqbDidXYjNSJ2oiTb8348Ru)
+- **Over-budget attempt BLOCKED** on-chain by `record_spend` (Move abort, landed as evidence): [`CeTxzdqB8gTPoYBmkX4FYEMwF4ykDGQeQPPWPST9xe2M`](https://suiscan.xyz/testnet/tx/CeTxzdqB8gTPoYBmkX4FYEMwF4ykDGQeQPPWPST9xe2M)
+- **Out-of-scope attempt BLOCKED** on-chain (DeepBook-only scope held): [`BiAinLDQi7Yf6d4hstQ9oGY4XgZCfVLRz6atkR1hyXaJ`](https://suiscan.xyz/testnet/tx/BiAinLDQi7Yf6d4hstQ9oGY4XgZCfVLRz6atkR1hyXaJ)
+- **Autonomous oracle revocation** (rep crash + capability revoke + mandate deactivate + owner refund, one tx): [`XTM9eFvmV33dreqLjjC6GHggoHo4EiiXyHzPCTkDgw7`](https://suiscan.xyz/testnet/tx/XTM9eFvmV33dreqLjjC6GHggoHo4EiiXyHzPCTkDgw7)
+- **Owner manual revocation** (the always-available kill switch): [`82pDohcfzyk6SznFd6DWfRDZFnt48BM9UsNb4rPjjTY4`](https://suiscan.xyz/testnet/tx/82pDohcfzyk6SznFd6DWfRDZFnt48BM9UsNb4rPjjTY4)
+
+**Sample real transactions — agent-economy loop (Core Track):**
 
 - Slash / revoke (the magic moment): [`CFZvxSEmUaG7DTnd4uo822f7XqBx6MF2nWKUjaEsYb4h`](https://suiscan.xyz/testnet/tx/CFZvxSEmUaG7DTnd4uo822f7XqBx6MF2nWKUjaEsYb4h)
-- Honest completion (reward): [`4oYgHdQPTopx6nXTmn8FYfwCUijBATMPWATagKFE3yv3`](https://suiscan.xyz/testnet/tx/4oYgHdQPTopx6nXTmn8FYfwCUijBATMPWATagKFE3yv3)
 - Walrus-stored behavioral evidence blob: [`WsioswL4TC7IF_ong_T53ZBZ2ZqWBQ70cXwAX3DoMko`](https://aggregator.walrus-testnet.walrus.space/v1/blobs/WsioswL4TC7IF_ong_T53ZBZ2ZqWBQ70cXwAX3DoMko)
 
-Canonical IDs live in [`deployment.json`](./deployment.json).
+Canonical IDs live in [`deployment.json`](./deployment.json). DeepBook DEEP/SUI pool: [`0x48c9…ae9f`](https://suiscan.xyz/testnet/object/0x48c95963e9eac37a316b7ae04a0deb761bcdcc2b67912374d6036e7f0e9bae9f).
+
+---
+
+## Sui Overflow 2026 — Agentic Web, Sub-track 2: **Autonomous Agent Wallet**
+
+> **Aegis is the only autonomous agent wallet that revokes itself the moment the agent misbehaves —
+> not when the owner finally notices.** The behavioral-oracle auto-revocation (Aegis' existing
+> differentiator) is layered on top of a fully compliant, Move-enforced agent wallet.
+
+### Who this is for / Why it matters
+
+A DAO or fund wants to delegate **routine treasury operations** — e.g. DeepBook rebalancing — to an
+AI agent, but **cannot hand over the keys**. Today the choice is bad either way: give the agent a hot
+wallet (unbounded blast radius if it's prompt-injected, jailbroken, or simply wrong), or keep a human
+in the loop on every trade (defeats the point of autonomy).
+
+Aegis makes the safe option the easy one. The owner mints an **`AgentPolicy`** — a Move object that
+grants the agent a **capped budget, a protocol scope (DeepBook only), and a hard expiry**, with the
+funds *custodied inside the policy*. The agent trades autonomously, but **every spend is gated in Move**:
+it physically cannot exceed the cap, touch a non-DeepBook protocol, or act past expiry. And because
+Aegis already runs a behavioral oracle, the mandate is revoked **the instant** the agent attempts to
+breach it — not at the end of a billing cycle. The owner also keeps a manual kill switch.
+
+### Why Sui specifically (the primitives are load-bearing)
+
+- **Move object + custody = an unforgeable budget.** The budget isn't a number in a database the
+  frontend checks — it's `Balance<SUI>` held *inside* the `AgentPolicy`, and the **only** way to get a
+  spendable coin out is `record_spend`, which aborts on a budget/scope/expiry/capability violation.
+  The ceiling cannot be bypassed because there is no other code path to the money. ([`policy.move`](./move/sources/policy.move))
+- **PTBs make enforcement and execution atomic.** The agent's trade is one programmable transaction
+  block: `policy::record_spend` (budget-checked) → its output `Coin<SUI>` flows straight into
+  `deepbook::pool::swap_exact_quote_for_base`. If the budget check aborts, the DeepBook order never
+  happens — there's no window where an over-budget spend is "in flight". ([`shared/chain.ts`](./shared/chain.ts) `agentTradeDeepBook`)
+- **DeepBook is the real venue.** The agent places genuine on-chain orders on the testnet DEEP/SUI
+  pool — not a mock. ([`shared/deepbook.ts`](./shared/deepbook.ts))
+- **Capability pattern = instant, on-chain revocation.** Revoking flips `active=false` on both the
+  `Agent` and the `AgentPolicy`; the next `record_spend` aborts. Owner-triggered and oracle-triggered
+  paths share the same enforcement. ([`oracle.move`](./move/sources/oracle.move) `enforce_policy_violation`)
+- **Walrus = verifiable agent memory.** Each decision's rationale and the oracle's evidence are stored
+  on Walrus; the blob IDs are written **on-chain** into the activity log, so the audit trail is
+  independently verifiable.
+
+### Must-have checklist → where it's satisfied
+
+| Sub-track 2 must-have | Where | Proof |
+|---|---|---|
+| **Move policy object**: capped budget + protocol scope + expiry | `policy::AgentPolicy`, `grant_policy` | object on-chain; `PolicyGranted` event |
+| **Agent autonomously executes a strategy** (real DeepBook orders) | `agentTradeDeepBook` PTB → DeepBook swap | tx [`Gukk…48Ru`](https://suiscan.xyz/testnet/tx/GukkBsG1LZ7h2HEPbp3XECqbDidXYjNSJ2oiTb8348Ru) |
+| **Self-enforced budget ceiling** (enforced in Move, can't be bypassed) | `policy::record_spend` (`EBudgetExceeded`) | blocked tx [`CeTx…xe2M`](https://suiscan.xyz/testnet/tx/CeTxzdqB8gTPoYBmkX4FYEMwF4ykDGQeQPPWPST9xe2M); Move test `test_over_budget_attempt_aborts` |
+| **On-chain activity log**, queryable + shown in UI | `ActivityLogged` event, `queryActivityLog`, dashboard feed | per-action entries with tx digests + Walrus rationale |
+| **Owner revocation demonstrable** | `policy::revoke_policy` (owner-only) + dashboard button | tx [`82pD…jTY4`](https://suiscan.xyz/testnet/tx/82pDohcfzyk6SznFd6DWfRDZFnt48BM9UsNb4rPjjTY4) |
+| **Oracle catches ≥2 risk classes** (differentiator) | `RISK_BUDGET_BREACH`, `RISK_SCOPE_VIOLATION`, `RISK_ANOMALY` | blocked scope tx [`BiAi…hyXaJ`](https://suiscan.xyz/testnet/tx/BiAinLDQi7Yf6d4hstQ9oGY4XgZCfVLRz6atkR1hyXaJ) + autonomous revoke tx [`XTM9…Dgw7`](https://suiscan.xyz/testnet/tx/XTM9eFvmV33dreqLjjC6GHggoHo4EiiXyHzPCTkDgw7) |
+
+### The wallet demo (what the dashboard shows)
+
+The **Autonomous Agent Wallet** panel at the top of the dashboard runs the whole story live on testnet:
+
+```
+owner grants mandate (cap · DeepBook-only · 24h)
+  → agent autonomously places a REAL DeepBook order        ✓ activity log appends
+  → agent attempts an over-budget order                    🛑 BLOCKED in Move (budget ceiling holds)
+  → agent attempts a non-DeepBook action                   🛑 BLOCKED in Move (scope holds)
+  → Sentinel oracle labels 2 distinct risk classes         ⚠ budget-breach + scope-violation
+  → oracle AUTONOMOUSLY revokes                            🔴 rep crash + cap revoke + mandate off + owner refund
+  ── and separately ──
+owner grants a mandate → agent trades → owner clicks "Revoke (kill switch)"  ⛔ manual revoke
+```
+
+Run it headless too:
+
+```bash
+npm run wallet         # autonomous: grant → DeepBook order → blocked → oracle revoke
+npm run wallet:owner   # grant → DeepBook order → owner manual revoke
+npm run deepbook:smoke # standalone DeepBook swap sanity check
+```
+
+Every line printed with a URL is a real testnet transaction; the four headline digests are listed above.
 
 ---
 
@@ -95,9 +181,18 @@ Canonical IDs live in [`deployment.json`](./deployment.json).
 - **`oracle.move`** — `OracleCap`-gated verdict ingestion. `submit_verdict_complete` releases escrow +
   rewards reputation; `submit_verdict_slash` refunds the requester, crashes reputation, and **flips
   `active=false` (revokes the capability)**. The slash threshold lives on-chain so the rule is auditable.
+  Also hosts `enforce_policy_violation` (Sub-track 2): the autonomous agent-wallet revocation path that
+  distinguishes risk classes (`RISK_BUDGET_BREACH`, `RISK_SCOPE_VIOLATION`, `RISK_ANOMALY`).
+- **`policy.move`** *(Sub-track 2)* — `AgentPolicy`, the capped/scoped/expiring spending mandate.
+  `grant_policy` custodies `Balance<SUI>` inside the object; `record_spend` is the single enforcement
+  gate (aborts on budget/scope/expiry/capability violation, emits the `ActivityLogged` on-chain log,
+  and returns a budget-checked `Coin<SUI>` for atomic use in a DeepBook PTB); `revoke_policy` (owner)
+  and `oracle_revoke` (package-internal, autonomous) both deactivate and refund the owner.
 
 **Tests:** `move/tests` covers escrow accounting, slash-refund correctness, reward/complete, capability
-revocation enforcement, reputation saturation, and the threshold guard. `sui move test` → 5/5 pass.
+revocation enforcement, reputation saturation, the threshold guard, and the full agent-wallet mandate
+(grant, in-budget spend, **over-budget abort**, scope abort, expiry abort, owner/oracle revoke + refund,
+owner-only gating). `sui move test` → **15/15 pass**.
 
 ### Off-chain Sentinel oracle — [`oracle/`](./oracle) + [`shared/sentinel.ts`](./shared/sentinel.ts)
 
@@ -139,12 +234,18 @@ Walrus aggregator, so anyone can audit exactly what was delivered and what evide
 
 ## Sui Stack usage (explicit)
 
-- **Sui Move (2024 edition)** — three modules, shared objects, `Balance<SUI>` escrow, capability
-  pattern, `public(package)` settlement gating, on-chain events for the live feed.
-- **@mysten/sui TypeScript SDK** — all agent/oracle transactions (`Transaction`, `splitCoins`,
-  `moveCall`, programmable settlement), object reads, faucet.
+- **Sui Move (2024 edition)** — four modules, shared objects, `Balance<SUI>` escrow **and in-object
+  budget custody**, capability pattern, `public(package)` settlement gating, on-chain events for the
+  live feed + the queryable agent activity log.
+- **DeepBook v3** — the agent places **real** on-chain orders on the testnet DEEP/SUI pool
+  (`pool::swap_exact_quote_for_base`), composed into the same PTB as the Move budget gate.
+- **Programmable Transaction Blocks (PTBs)** — `record_spend` → DeepBook swap execute atomically, so a
+  budget/scope check and the real trade are one indivisible step.
+- **@mysten/sui TypeScript SDK** — all agent/oracle/policy transactions (`Transaction`, `splitCoins`,
+  `moveCall`, programmable settlement), object reads, event queries, faucet.
 - **@mysten/dapp-kit** — wallet connect + a real, wallet-signed `post_job` transaction from the browser.
-- **Walrus** — decentralized storage for deliverables + evidence, with blob IDs committed on-chain.
+- **Walrus** — decentralized storage for deliverables, agent-decision rationales, and oracle evidence,
+  with blob IDs committed on-chain (in the `Job` and in the `ActivityLogged` log).
 
 ---
 
@@ -172,14 +273,21 @@ npm run fund
 # 4. prove the whole loop on testnet (no UI): honest→complete, then rogue→slash→revoke
 npm run verify
 
+# 4b. prove the Autonomous Agent Wallet on testnet (Sub-track 2):
+npm run wallet                 # grant → real DeepBook order → over-budget blocked → oracle revoke
+npm run wallet:owner           # grant → real DeepBook order → owner manual revoke
+
 # 5. seed the board, then launch the dashboard
 npm run seed
 npm run server                 # http://localhost:8787  (terminal 1)
 cd web && npm install && npm run dev    # http://localhost:5173 (terminal 2)
 ```
 
-Open http://localhost:5173, press **Run Rogue Demo**, and watch the hire → slash → revoke sequence
-animate with a live Sui Explorer link on every step.
+Open http://localhost:5173. The top panel is the **Autonomous Agent Wallet** (Sub-track 2): press
+**Autonomous Wallet Demo** to watch grant → real DeepBook order → over-budget/scope blocked →
+oracle auto-revoke, then **Grant + Trade** and the **Revoke (owner kill switch)** to show the owner
+path. Below, press **Run Rogue Demo** for the agent-economy hire → slash → revoke sequence — every step
+a live Sui Explorer link.
 
 ### Option B — publish your own package
 
@@ -193,6 +301,17 @@ sui client publish --gas-budget 200000000
 
 ---
 
+## Path to mainnet (Autonomous Agent Wallet)
+
+- **Multi-asset mandates** — generalize `AgentPolicy` from `Balance<SUI>` to `Balance<T>` (and a basket)
+  so a treasury can scope, e.g., USDC for DeepBook market-making with per-asset caps.
+- **Richer scope grammar** — beyond the DeepBook bit: per-pool allowlists, per-window rate limits
+  (max N orders / hour), and max-slippage bounds, all enforced in `record_spend`.
+- **BalanceManager + limit orders** — upgrade from marketable swaps to DeepBook `BalanceManager` +
+  `TradeProof` for resting limit orders and maker rebates, still gated by the same Move ceiling.
+- **Owner UX** — grant/top-up/revoke from the connected wallet via dapp-kit (the policy owner = the
+  connected account), with a mainnet allowance dashboard.
+
 ## Production roadmap (deliberately deferred)
 
 - **Nautilus (verifiable TEE inference)** — run the Sentinel scorer inside a TEE and post the
@@ -200,7 +319,6 @@ sui client publish --gas-budget 200000000
 - **Seal (encrypted deliverables)** — encrypt the Walrus deliverable so only the requester can decrypt,
   while the oracle still scores behavior.
 - **Multi-oracle consensus** — replace the single `OracleCap` with an M-of-N committee.
-- **DeepBook settlement / multi-job marketplace / mainnet** — richer job types and liquidity.
 
 ## Research lineage
 
@@ -212,11 +330,12 @@ capability. See [`shared/sentinel.ts`](./shared/sentinel.ts) for the implemented
 ## Repository layout
 
 ```
-move/      Sui Move package (agent, job, oracle) + tests
-shared/    TS: config, Sui client, chain tx builders, Sentinel scorer, Walrus client
+move/      Sui Move package (agent, job, oracle, policy) + tests (15/15)
+shared/    TS: config, Sui client, chain tx builders, DeepBook, Sentinel scorer, Walrus client
 oracle/    TS: behavioral oracle service (Sentinel + evidence record)
 agents/    TS: LLM-driven requester (A) and worker (B, honest/rogue) — Groq
-scripts/   keygen, fund, verify-loop, seed, run-demo, orchestrate (the loop)
-server/    demo server (SSE stream + live on-chain state for the dashboard)
-web/       React + @mysten/dapp-kit dashboard (the demo surface)
+scripts/   keygen, fund, publish, verify-loop, seed, run-demo, orchestrate (agent-economy loop),
+           wallet-orchestrate + wallet-demo (agent wallet), deepbook-smoke
+server/    demo server (SSE streams + live on-chain state for the dashboard)
+web/       React + @mysten/dapp-kit dashboard (agent-economy loop + Autonomous Agent Wallet panel)
 ```

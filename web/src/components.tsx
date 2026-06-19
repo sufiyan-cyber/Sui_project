@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AgentView, JobView, DemoEvent, AppConfig } from './types';
+import type {
+  AgentView,
+  JobView,
+  DemoEvent,
+  AppConfig,
+  WalletEvent,
+  PolicyView,
+  ActivityEntry,
+} from './types';
 
 export function short(addr: string, n = 4): string {
   if (!addr) return '—';
@@ -461,4 +469,226 @@ function useCountTo(target: number, ms = 700): number {
     return () => cancelAnimationFrame(raf);
   }, [target, ms]);
   return val;
+}
+
+// ============================================================================
+// Autonomous Agent Wallet (Sub-track 2) components
+// ============================================================================
+
+function sui(mist: string | number): string {
+  return (Number(mist) / 1e9).toFixed(4);
+}
+
+/** The mandate: capped + scoped + expiring spending authority, live from chain. */
+export function PolicyCard({ policy, cfg }: { policy: PolicyView | null; cfg: AppConfig | null }) {
+  if (!policy) {
+    return (
+      <div className="rounded-xl border border-dashed border-edge p-4 text-sm text-slate-500">
+        No mandate yet — run the wallet demo to have an owner grant one.
+      </div>
+    );
+  }
+  const cap = Number(policy.budgetCap);
+  const spent = Number(policy.spent);
+  const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
+  const expiry = new Date(Number(policy.expiryMs));
+  const expired = Date.now() > Number(policy.expiryMs);
+  return (
+    <div className={`rounded-xl border p-4 bg-panel ${policy.active ? 'border-aegis/40' : 'border-danger/50'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
+          Agent mandate · AgentPolicy
+        </div>
+        {policy.active && !expired ? <Pill tone="aegis">ACTIVE</Pill> : <Pill tone="danger">REVOKED</Pill>}
+      </div>
+
+      <div className="mt-3 flex items-baseline gap-2">
+        <span className="text-2xl font-semibold tabular-nums">{sui(policy.spent)}</span>
+        <span className="text-sm text-slate-500">/ {sui(policy.budgetCap)} SUI spent</span>
+      </div>
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-edge">
+        <div
+          className={`h-full transition-all duration-700 ${pct >= 100 ? 'bg-danger' : 'bg-aegis'}`}
+          style={{ width: `${Math.max(2, pct)}%` }}
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+        <Meta label="scope">{policy.scope === 1 ? 'DeepBook only' : `bits ${policy.scope}`}</Meta>
+        <Meta label="remaining">{sui(policy.remaining)} SUI</Meta>
+        <Meta label="actions logged">{policy.actions}</Meta>
+        <Meta label="expires">{expiry.toLocaleString()}</Meta>
+      </div>
+
+      <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
+        <span>owner {short(policy.owner)}</span>
+        <a href={policy.url} target="_blank" rel="noreferrer">
+          {short(policy.id)} ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-lg border border-edge bg-ink/40 px-2.5 py-1.5">
+      <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+      <div className="mt-0.5 text-slate-200 tabular-nums">{children}</div>
+    </div>
+  );
+}
+
+/** The on-chain activity log: every agent action, queryable, with Explorer links. */
+export function ActivityLog({ activity, cfg }: { activity: ActivityEntry[]; cfg: AppConfig | null }) {
+  return (
+    <div className="rounded-xl border border-edge bg-panel/80 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-edge bg-ink/50 px-3 py-2">
+        <div className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
+          on-chain activity log
+        </div>
+        <span className="rounded border border-edge px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-slate-500">
+          {String(activity.length).padStart(2, '0')} actions
+        </span>
+      </div>
+      <div className="max-h-[340px] space-y-1.5 overflow-auto scroll-thin p-2.5">
+        {activity.length === 0 ? (
+          <div className="rounded-md border border-dashed border-edge p-4 text-sm text-slate-500">
+            No actions yet — each DeepBook order the agent places appends a verifiable on-chain entry here.
+          </div>
+        ) : (
+          activity.map((a) => (
+            <div key={`${a.digest}-${a.seq}`} className="rounded-md border border-edge bg-ink/40 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[12px] text-slate-200">
+                  <span className="text-aegis">#{a.seq}</span> {a.action}
+                </span>
+                <span className="font-mono text-[12px] tabular-nums text-slate-300">{sui(a.amount)} SUI</span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                <Chip tone="ok">spent {sui(a.spentAfter)}/{sui(a.budgetCap)}</Chip>
+                {a.scope === 1 && <Chip>DeepBook</Chip>}
+                <a href={a.url} target="_blank" rel="noreferrer" className="font-mono uppercase tracking-wide">
+                  tx {short(a.digest)} ↗
+                </a>
+                {a.rationaleBlobId && cfg && (
+                  <a
+                    href={`${cfg.walrusAggregator}/v1/blobs/${a.rationaleBlobId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono uppercase tracking-wide"
+                  >
+                    rationale (walrus) ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+const WALLET_META: Record<WalletEvent['step'], { code: string; sev: Severity }> = {
+  register: { code: 'ONLINE', sev: 'ok' },
+  grant: { code: 'GRANT', sev: 'ok' },
+  trade: { code: 'TRADE', sev: 'ok' },
+  block: { code: 'BLOCK', sev: 'warn' },
+  detect: { code: 'DETECT', sev: 'crit' },
+  revoke: { code: 'REVOKE', sev: 'crit' },
+  state: { code: 'STATE', sev: 'info' },
+  done: { code: 'DONE', sev: 'ok' },
+  error: { code: 'ERROR', sev: 'crit' },
+};
+
+/** Streamed wallet-demo event feed (grant → trade → block → detect → revoke). */
+export function WalletFeed({
+  events,
+  cfg,
+  live,
+  feedRef,
+}: {
+  events: WalletEvent[];
+  cfg: AppConfig | null;
+  live: boolean;
+  feedRef: React.RefObject<HTMLDivElement>;
+}) {
+  return (
+    <div className="rounded-xl border border-edge bg-panel/80 overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-edge bg-ink/50 px-3 py-2">
+        <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-slate-400">
+          <span className={`inline-block h-2 w-2 rounded-full ${live ? 'bg-good animate-blink' : 'bg-slate-600'}`} />
+          {live ? 'live' : 'idle'}
+          <span className="text-slate-600">·</span>
+          <span className="text-slate-300">agent wallet</span>
+        </div>
+        {cfg && <span className="font-mono text-[10px] uppercase tracking-wider text-aegis">{cfg.network}</span>}
+      </div>
+      <div ref={feedRef} className="max-h-[420px] space-y-1.5 overflow-auto scroll-thin p-2.5">
+        {events.length === 0 ? (
+          <div className="rounded-md border border-dashed border-edge p-4 text-sm text-slate-500">
+            <span className="font-mono text-aegis">▸ </span>
+            Run a wallet demo: an owner grants a capped, DeepBook-only, expiring mandate; the agent
+            autonomously trades; over-budget and out-of-scope attempts are blocked on-chain; the oracle
+            revokes the moment it misbehaves.
+          </div>
+        ) : (
+          events.map((e, i) => {
+            const { code, sev } = WALLET_META[e.step] ?? { code: 'LOG', sev: 'info' as Severity };
+            const crit = sev === 'crit';
+            const s = SEV[sev];
+            return (
+              <div
+                key={`${e.ts}-${i}`}
+                className={`relative overflow-hidden rounded-md border bg-ink/40 pl-3 pr-2.5 py-2 animate-tickin ${
+                  crit ? 'border-danger/60 bg-danger/[0.06] animate-alertpulse' : e.status === 'blocked' ? 'border-warn/40 bg-warn/[0.04]' : 'border-edge'
+                }`}
+              >
+                <span className={`absolute inset-y-0 left-0 w-[3px] ${s.rail}`} aria-hidden />
+                <div className="flex items-start gap-3">
+                  <div className="shrink-0 pt-0.5 text-right">
+                    <div className="font-mono text-[10px] leading-none text-slate-600 tabular-nums">{clock(e.ts)}</div>
+                    <div className={`mt-1 font-mono text-[11px] font-bold leading-none tracking-wider ${s.code}`}>
+                      <span className={`mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle ${s.dot} ${crit ? 'animate-blink' : ''}`} />
+                      {code}
+                    </div>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className={`text-[13px] leading-snug ${crit ? 'font-semibold text-danger' : e.status === 'blocked' ? 'text-warn' : 'text-slate-200'}`}>
+                      {crit && <span className="mr-1">⚠</span>}
+                      {e.status === 'blocked' && <span className="mr-1">🛑</span>}
+                      {e.title}
+                    </div>
+                    {(e.url || e.data?.rationaleUrl || e.data?.evidenceUrl || e.data?.policyUrl) && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {e.data?.riskClasses && (e.data.riskClasses as string[]).map((rc) => (
+                          <Chip key={rc} tone="crit">{rc}</Chip>
+                        ))}
+                        {e.url && (
+                          <a href={e.url} target="_blank" rel="noreferrer" className={`font-mono text-[10px] uppercase tracking-wide ${crit ? 'text-danger' : ''}`} title={e.digest}>
+                            tx {e.digest ? short(e.digest) : ''} ↗
+                          </a>
+                        )}
+                        {e.data?.rationaleUrl && (
+                          <a href={e.data.rationaleUrl as string} target="_blank" rel="noreferrer" className="font-mono text-[10px] uppercase tracking-wide">
+                            rationale (walrus) ↗
+                          </a>
+                        )}
+                        {e.data?.evidenceUrl && (
+                          <a href={e.data.evidenceUrl as string} target="_blank" rel="noreferrer" className="font-mono text-[10px] uppercase tracking-wide text-warn">
+                            evidence (walrus) ↗
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
 }

@@ -1,13 +1,18 @@
 {
   "network": "testnet",
-  "packageId": "0x8b2117b64c7b9cf830c2fbea823ae817fa9317dd687af74a7c90e1d3c984f1ab",
-  "oracleCapId": "0xaa929086c1d49c2d920bd13081f5d581ba43e58793394c5b676d21eb8b69fd05",
-  "upgradeCapId": "0x018ff2339d7a346ce8031f38d978b7f245cee9378bf6e60209037305374a5383",
-  "publishDigest": "4TfrfCtA8aXyJsVZcSYhGPhqfkzUxbNfs48RQUE673Au",
+  "packageId": "0x7d4e51291d412c0792d6c9ddfeb445530187466a47c56528e07f519a4ed2b08c",
+  "oracleCapId": "0x425a755990f3313e2a6e9789ef4b7772eaffe5f2656dbb9cebf72a8550264dc0",
+  "upgradeCapId": "0xac9292e34d3d498810188df9848a2dafb10787945049969bc36a4f23abc49d18",
+  "publishDigest": "G5sgpe6oCo8QLgwLPKbzCiqXw7xc4USsQfEAjbHjjpmy",
   "deployer": "0x3e62ede6453337c0294ee12f49224e5adc265a33db9730dcf35143625dfaf193",
-  "modules": ["agent", "job", "oracle"],
+  "modules": [
+    "agent",
+    "job",
+    "oracle",
+    "policy"
+  ],
   "explorer": {
-    "package": "https://suiscan.xyz/testnet/object/0x8b2117b64c7b9cf830c2fbea823ae817fa9317dd687af74a7c90e1d3c984f1ab",
-    "publishTx": "https://suiscan.xyz/testnet/tx/4TfrfCtA8aXyJsVZcSYhGPhqfkzUxbNfs48RQUE673Au"
+    "package": "https://suiscan.xyz/testnet/object/0x7d4e51291d412c0792d6c9ddfeb445530187466a47c56528e07f519a4ed2b08c",
+    "publishTx": "https://suiscan.xyz/testnet/tx/G5sgpe6oCo8QLgwLPKbzCiqXw7xc4USsQfEAjbHjjpmy"
   }
 }

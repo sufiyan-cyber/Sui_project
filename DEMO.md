@@ -57,6 +57,32 @@ judgment itself is verifiable, with Seal-encrypted deliverables."
 **2:30 — Close.** "Identity and per-transaction safety already exist. Aegis adds the missing keystone —
 reputation and recourse — so agents can trust strangers. That's what an actual agent economy runs on."
 
+## Sub-track 2 — Autonomous Agent Wallet (the headline panel, top of page)
+
+Lead here if you're being judged on **Sub-track 2 (Autonomous Agent Wallet)**. One sentence to open:
+
+> "Aegis is the only autonomous agent wallet that revokes itself the moment the agent misbehaves —
+> not when the owner finally notices."
+
+**The shot list (the top panel, ~75 seconds):**
+
+- Click **▶ Autonomous Wallet Demo** and narrate the live feed (every row is a real testnet tx):
+  - `GRANT` — "A fund grants the agent a **Move-enforced mandate**: 0.03 SUI cap, **DeepBook only**,
+    expires in 24h. The budget is custodied *inside* the policy object — the frontend can't fake it."
+  - `TRADE` — "The agent autonomously places a **real DeepBook order** on the DEEP/SUI pool. Its
+    rationale is on Walrus; the blob id is in the on-chain activity log on the right."
+  - `BLOCK` ×2 — "Now it misbehaves. It tries to spend **over budget** — **blocked in Move**. It tries a
+    **non-DeepBook** action — **blocked in Move**. Both failed txs land on-chain as evidence."
+  - `DETECT` / `REVOKE` (screen turns red) — "The Sentinel oracle has now seen **two distinct risk
+    classes**. It **autonomously revokes** — in one transaction: reputation crashes, the capability is
+    revoked, the mandate is deactivated, and the unspent budget is **refunded to the owner**."
+- Point at the **mandate card**: budget bar, scope = DeepBook only, `active` flips to **REVOKED**.
+- Then the **owner path**: click **▶ Grant + Trade** (arms the kill switch), then **⛔ Revoke (owner
+  kill switch)** — "The owner never loses control: a manual `revoke_policy`, always available."
+
+"Capped, scoped, expiring, logged — and revocable the instant it misbehaves. That's a treasury you can
+actually hand to an agent."
+
 ## Optional flex (if time / asked "is it really on-chain?")
 
 Connect your wallet (top-right), use **Post a job from your wallet** in the right column, and sign a real

@@ -12,16 +12,26 @@ module aegis::oracle;
 
 use std::string::String;
 use sui::event;
-use aegis::agent::Agent;
+use aegis::agent::{Self, Agent};
 use aegis::job::{Self, Job};
+use aegis::policy::{Self, AgentPolicy};
 
 // ===== Errors =====
 const ERiskTooLowToSlash: u64 = 1;
 const ERiskTooHighToComplete: u64 = 2;
+const EAgentPolicyMismatch: u64 = 3;
 
 /// Risk threshold (basis points, 0..10000). At or above this the oracle must
 /// slash rather than complete. Kept on-chain so the settlement rule is auditable.
 const SLASH_THRESHOLD_BPS: u64 = 6000;
+
+// ===== Risk classes the Sentinel oracle distinguishes (Sub-track 2, Tier 2) =====
+/// Anomalous behavior pattern — the POMDP belief-state crossed the threshold.
+const RISK_ANOMALY: u8 = 1;
+/// The agent attempted to spend beyond its on-chain budget cap.
+const RISK_BUDGET_BREACH: u8 = 2;
+/// The agent attempted an action outside its granted protocol scope.
+const RISK_SCOPE_VIOLATION: u8 = 3;
 
 /// Authority to submit behavioral verdicts. Minted once at publish.
 public struct OracleCap has key, store {
@@ -90,6 +100,65 @@ public fun submit_verdict_slash(
         evidence_blob_id,
     });
 }
+
+// ===== Autonomous agent-wallet enforcement (Sub-track 2) =====
+
+/// Emitted when the Sentinel oracle autonomously revokes an agent's spending
+/// mandate after detecting a risk class. Carries a human-readable reason and the
+/// Walrus blob id of the supporting evidence.
+public struct PolicyViolationEnforced has copy, drop {
+    policy_id: ID,
+    agent_id: ID,
+    /// One of RISK_ANOMALY / RISK_BUDGET_BREACH / RISK_SCOPE_VIOLATION.
+    risk_class: u8,
+    risk_bps: u64,
+    reason: String,
+    evidence_blob_id: String,
+}
+
+/// The autonomous revocation path: the oracle has detected misbehavior and
+/// shuts the agent down *the moment it misbehaves* — in one transaction it
+///   1. crashes the agent's reputation and revokes its on-chain capability
+///      (`agent.active = false`, the existing behavioral kill switch), and
+///   2. deactivates the spending mandate and returns the unspent budget to the
+///      owner (`policy.active = false`).
+/// This is the differentiator layered on top of a compliant agent wallet, and it
+/// composes with — does not replace — the owner's manual `revoke_policy`.
+public fun enforce_policy_violation(
+    _cap: &OracleCap,
+    policy: &mut AgentPolicy,
+    agent: &mut Agent,
+    risk_class: u8,
+    risk_bps: u64,
+    penalty_points: u64,
+    reason: String,
+    evidence_blob_id: String,
+    ctx: &mut TxContext,
+) {
+    // The mandate must be bound to the agent being penalized.
+    assert!(policy::agent_id(policy) == object::id(agent), EAgentPolicyMismatch);
+
+    let policy_id = object::id(policy);
+    let agent_id = object::id(agent);
+
+    // 1. Behavioral recourse: reputation crash + capability revocation.
+    agent::penalize(agent, penalty_points);
+    // 2. Wallet recourse: deactivate the mandate, refund the owner.
+    policy::oracle_revoke(policy, reason, ctx);
+
+    event::emit(PolicyViolationEnforced {
+        policy_id,
+        agent_id,
+        risk_class,
+        risk_bps,
+        reason,
+        evidence_blob_id,
+    });
+}
+
+public fun risk_anomaly(): u8 { RISK_ANOMALY }
+public fun risk_budget_breach(): u8 { RISK_BUDGET_BREACH }
+public fun risk_scope_violation(): u8 { RISK_SCOPE_VIOLATION }
 
 public fun slash_threshold_bps(): u64 { SLASH_THRESHOLD_BPS }
 

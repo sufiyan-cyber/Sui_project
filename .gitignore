@@ -20,6 +20,7 @@ pnpm-debug.log*
 # ===== Build / tooling / binaries =====
 .tools/
 .tmp_pkg/
+.suicli/
 move/build/
 web/.vite/
 

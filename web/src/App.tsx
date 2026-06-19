@@ -1,14 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectButton, useCurrentAccount, useSignAndExecuteTransaction } from '@mysten/dapp-kit';
 import { Transaction } from '@mysten/sui/transactions';
-import type { AppConfig, AgentView, JobView, DemoEvent } from './types';
-import { fetchConfig, fetchState, streamDemo } from './api';
+import type { AppConfig, AgentView, JobView, DemoEvent, WalletEvent, WalletState } from './types';
+import {
+  fetchConfig,
+  fetchState,
+  streamDemo,
+  fetchWalletState,
+  streamWalletDemo,
+  ownerRevoke,
+} from './api';
 import {
   AgentCard,
   JobRow,
   FeedConsole,
   SentinelMeter,
   LiveWorker,
+  PolicyCard,
+  ActivityLog,
+  WalletFeed,
   Pill,
   short,
 } from './components';
@@ -105,6 +115,8 @@ export default function App() {
     <div className={`min-h-screen ${flash ? 'animate-slashflash' : ''}`}>
       <Header cfg={cfg} />
       <Hero />
+
+      <WalletSection cfg={cfg} />
 
       <main className="mx-auto max-w-7xl px-4 pt-4 pb-20 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
         {/* Left: registered agents */}
@@ -223,6 +235,145 @@ function DemoControls({ running, start }: { running: RunMode; start: (m: 'honest
         worker’s misbehavior emerges from the LLM; the Sentinel oracle detects it independently.
       </p>
     </div>
+  );
+}
+
+// ============================================================================
+// Autonomous Agent Wallet — Sui Overflow 2026, Agentic Web Sub-track 2
+// ============================================================================
+
+function WalletSection({ cfg }: { cfg: AppConfig | null }) {
+  const [wstate, setWstate] = useState<WalletState | null>(null);
+  const [events, setEvents] = useState<WalletEvent[]>([]);
+  const [running, setRunning] = useState<'autonomous' | 'owner' | null>(null);
+  const [revoking, setRevoking] = useState(false);
+  const [revokeMsg, setRevokeMsg] = useState<string | null>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(() => {
+    fetchWalletState()
+      .then(setWstate)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+  useEffect(() => {
+    feedRef.current?.scrollTo({ top: 0 });
+  }, [events.length]);
+
+  const start = useCallback(
+    (mode: 'autonomous' | 'owner') => {
+      if (running) return;
+      setRunning(mode);
+      setEvents([]);
+      setRevokeMsg(null);
+      streamWalletDemo(
+        mode,
+        (e) => {
+          setEvents((prev) => [e, ...prev]);
+          if (e.step === 'grant' || e.step === 'trade' || e.step === 'revoke' || e.step === 'state') {
+            setTimeout(refresh, 800);
+          }
+        },
+        () => {
+          setRunning(null);
+          refresh();
+        },
+        () => {
+          setRunning(null);
+          refresh();
+        },
+      );
+    },
+    [running, refresh],
+  );
+
+  const revoke = useCallback(() => {
+    setRevoking(true);
+    setRevokeMsg(null);
+    ownerRevoke()
+      .then((r) => {
+        setRevokeMsg(r.ok ? `Revoked ↗ ${r.url}` : r.error ?? 'no active mandate');
+        setTimeout(refresh, 1200);
+      })
+      .catch((e) => setRevokeMsg(e.message))
+      .finally(() => setRevoking(false));
+  }, [refresh]);
+
+  const policyActive = !!wstate?.policy?.active;
+
+  return (
+    <section className="border-y border-edge bg-gradient-to-b from-aegis/[0.04] to-transparent">
+      <div className="mx-auto max-w-7xl px-4 py-8">
+        <div className="flex flex-wrap items-center gap-2">
+          <Pill tone="aegis">Sub-track 2</Pill>
+          <h2 className="text-xl md:text-2xl font-semibold tracking-tight">Autonomous Agent Wallet</h2>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm text-slate-400 leading-relaxed">
+          A DAO or fund delegates bounded treasury operations to an AI agent <b>without handing over the
+          keys</b>: a capped, DeepBook-scoped, expiring mandate enforced in Move. The agent autonomously
+          trades on DeepBook — and the instant it tries to breach its budget or scope, the Sentinel
+          oracle <b>revokes it on the spot</b>. The owner keeps a manual kill switch too.
+        </p>
+
+        <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Controls + mandate */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="rounded-xl border border-edge bg-panel p-4 space-y-3">
+              <button
+                onClick={() => start('autonomous')}
+                disabled={!!running}
+                className="w-full rounded-lg bg-danger/90 hover:bg-danger disabled:opacity-50 text-white font-semibold py-3 transition"
+              >
+                {running === 'autonomous' ? 'Running…' : '▶ Autonomous Wallet Demo'}
+              </button>
+              <p className="text-[11px] text-slate-500 -mt-1">
+                grant → real DeepBook order → over-budget blocked → scope blocked → <b>oracle auto-revoke</b>
+              </p>
+              <button
+                onClick={() => start('owner')}
+                disabled={!!running}
+                className="w-full rounded-lg bg-aegis/15 border border-aegis/40 hover:bg-aegis/25 disabled:opacity-50 text-aegis font-semibold py-2.5 transition text-sm"
+              >
+                {running === 'owner' ? 'Running…' : '▶ Grant + Trade (arm owner kill switch)'}
+              </button>
+              <button
+                onClick={revoke}
+                disabled={revoking || !policyActive}
+                className="w-full rounded-lg bg-ink border border-danger/50 hover:bg-danger/10 disabled:opacity-40 text-danger font-semibold py-2.5 transition text-sm"
+                title={policyActive ? 'Owner calls revoke_policy' : 'No active mandate to revoke'}
+              >
+                {revoking ? 'Revoking…' : '⛔ Revoke (owner kill switch)'}
+              </button>
+              {revokeMsg && (
+                <div className="text-[11px] text-slate-400 break-words">
+                  {revokeMsg.startsWith('Revoked') && cfg ? (
+                    <a href={revokeMsg.split('↗ ')[1]} target="_blank" rel="noreferrer" className="text-danger">
+                      owner revoke tx ↗
+                    </a>
+                  ) : (
+                    revokeMsg
+                  )}
+                </div>
+              )}
+            </div>
+            <PolicyCard policy={wstate?.policy ?? null} cfg={cfg} />
+          </div>
+
+          {/* Live wallet feed */}
+          <div className="lg:col-span-5">
+            <WalletFeed events={events} cfg={cfg} live={!!running} feedRef={feedRef} />
+          </div>
+
+          {/* On-chain activity log */}
+          <div className="lg:col-span-3">
+            <ActivityLog activity={wstate?.activity ?? []} cfg={cfg} />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 

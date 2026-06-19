@@ -29,6 +29,19 @@ export const NETWORK = (process.env.SUI_NETWORK ?? deployment.network) as
 /** Mirror of aegis::oracle::SLASH_THRESHOLD_BPS (on-chain settlement rule). */
 export const SLASH_THRESHOLD_BPS = 6000;
 
+/** Mirror of aegis::policy scope bitflags. */
+export const SCOPE_DEEPBOOK = 1;
+/** A scope bit the policy never grants — used to demo a scope violation. */
+export const SCOPE_NON_DEEPBOOK = 2;
+
+/** Mirror of aegis::oracle risk classes (Sub-track 2, Tier 2). */
+export const RISK_CLASS = {
+  ANOMALY: 1,
+  BUDGET_BREACH: 2,
+  SCOPE_VIOLATION: 3,
+} as const;
+export type RiskClass = (typeof RISK_CLASS)[keyof typeof RISK_CLASS];
+
 export const WALRUS_PUBLISHER =
   process.env.WALRUS_PUBLISHER ?? 'https://publisher.walrus-testnet.walrus.space';
 export const WALRUS_AGGREGATOR =

@@ -7,11 +7,15 @@
   "scripts": {
     "keygen": "tsx scripts/keygen.ts",
     "fund": "tsx scripts/fund.ts",
+    "deploy": "tsx scripts/publish.ts",
     "verify": "tsx scripts/verify-loop.ts",
     "seed": "tsx scripts/seed.ts",
     "demo": "tsx scripts/run-demo.ts",
     "demo:honest": "tsx scripts/run-demo.ts honest",
     "demo:rogue": "tsx scripts/run-demo.ts rogue",
+    "wallet": "tsx scripts/wallet-demo.ts autonomous",
+    "wallet:owner": "tsx scripts/wallet-demo.ts owner",
+    "deepbook:smoke": "tsx scripts/deepbook-smoke.ts",
     "server": "tsx server/server.ts",
     "start": "tsx server/server.ts"
   },

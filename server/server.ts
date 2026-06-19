@@ -13,6 +13,11 @@ import { keypairFromPrivkey, explorerObject } from '../shared/sui.js';
 import { deployment, requireEnv, NETWORK, WALRUS_AGGREGATOR } from '../shared/config.js';
 import * as chain from '../shared/chain.js';
 import { orchestrate, loadRegistry } from '../scripts/orchestrate.js';
+import {
+  orchestrateWallet,
+  loadWalletRegistry,
+  type WalletMode,
+} from '../scripts/wallet-orchestrate.js';
 import type { WorkerMode } from '../agents/worker.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -65,6 +70,47 @@ async function getState() {
   return { agents: agents.filter(Boolean), jobs: jobs.filter(Boolean) };
 }
 
+// ===== Autonomous Agent Wallet (Sub-track 2) =====
+
+/** Latest mandate (policy) + the on-chain activity log feed for the dashboard. */
+async function getWalletState() {
+  const { policies } = loadWalletRegistry();
+  const latest = policies[0] ?? null;
+  let policy = null;
+  if (latest) {
+    try {
+      policy = await chain.readPolicy(latest.policyId);
+    } catch {
+      policy = null;
+    }
+  }
+  let activity: Awaited<ReturnType<typeof chain.queryActivityLog>> = [];
+  try {
+    activity = await chain.queryActivityLog(undefined, 25);
+  } catch {
+    activity = [];
+  }
+  return { policy, activity, policyCount: policies.length };
+}
+
+/** Owner manual kill switch: revoke the most recent ACTIVE mandate as its owner. */
+async function ownerRevokeLatest() {
+  const { policies } = loadWalletRegistry();
+  for (const p of policies) {
+    try {
+      const view = await chain.readPolicy(p.policyId);
+      if (view.active) {
+        const owner = keypairFromPrivkey(requireEnv('AGENT_A_PRIVKEY'));
+        const r = await chain.revokePolicy(owner, p.policyId);
+        return { ok: true, policyId: p.policyId, digest: r.digest, url: r.url };
+      }
+    } catch {
+      /* skip unreadable */
+    }
+  }
+  return { ok: false, error: 'no active mandate to revoke' };
+}
+
 const server = createServer(async (req, res) => {
   cors(res);
   if (req.method === 'OPTIONS') {
@@ -101,6 +147,42 @@ const server = createServer(async (req, res) => {
         }
       } catch (err) {
         res.write(`data: ${JSON.stringify({ step: 'error', status: 'error', title: (err as Error).message, ts: Date.now() })}\n\n`);
+      }
+      res.write('event: end\ndata: {}\n\n');
+      res.end();
+      return;
+    }
+
+    // ===== Autonomous Agent Wallet routes (Sub-track 2) =====
+    if (url.pathname === '/api/wallet/state') {
+      const state = await getWalletState();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(state));
+      return;
+    }
+
+    if (url.pathname === '/api/wallet/revoke') {
+      const r = await ownerRevokeLatest();
+      res.writeHead(r.ok ? 200 : 409, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(r));
+      return;
+    }
+
+    if (url.pathname === '/api/wallet/demo') {
+      const mode = (url.searchParams.get('mode') as WalletMode) || 'autonomous';
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      });
+      try {
+        for await (const e of orchestrateWallet(mode)) {
+          res.write(`data: ${JSON.stringify(e)}\n\n`);
+        }
+      } catch (err) {
+        res.write(
+          `data: ${JSON.stringify({ step: 'error', status: 'error', title: (err as Error).message, ts: Date.now() })}\n\n`,
+        );
       }
       res.write('event: end\ndata: {}\n\n');
       res.end();
